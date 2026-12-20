@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerts</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; background: #fafafa; }
+  h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+  .bar { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  .chip { padding: .35rem .7rem; border-radius: 999px; border: 1px solid #ddd; background: #fff; cursor: pointer; font-size: .9rem; }
+  .chip.active { border-color: #222; background: #222; color: #fff; }
+  .longest { font-size: .9rem; color: #555; margin-bottom: 1rem; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th, td { text-align: left; padding: .55rem .7rem; border-bottom: 1px solid #eee; font-size: .92rem; }
+  th { background: #f2f2f2; font-weight: 600; }
+  .sev { padding: .15rem .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; }
+  .sev-critical { background: #fde2e2; color: #9b1c1c; }
+  .sev-warning { background: #fdf0d5; color: #8a5300; }
+  .sev-info { background: #e1effe; color: #1e429f; }
+  .sev-none { background: #eee; color: #555; }
+  .lbl { display: inline-block; margin: 0 .3rem .3rem 0; padding: .1rem .45rem; border-radius: 4px; background: #f1f1f1; border: 1px solid #e3e3e3; font-family: ui-monospace, monospace; font-size: .78rem; color: #444; }
+  .lbl b { font-weight: 600; color: #111; }
+  .empty { padding: 2rem; text-align: center; color: #777; }
+  .muted { color: #888; font-size: .85rem; }
+  body { padding-bottom: 280px; }
+  .toolbar { position: fixed; left: 0; right: 0; bottom: 0; height: 260px; display: flex; flex-direction: column; box-sizing: border-box; background: #fff; border-top: 1px solid #ddd; padding: 0 2rem .75rem; box-shadow: 0 -2px 8px rgba(0,0,0,.04); }
+  .grip { flex: none; height: 14px; margin: 0 -2rem .4rem; cursor: ns-resize; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .grip::before { content: ""; width: 44px; height: 4px; border-radius: 2px; background: #ccc; }
+  .grip:hover::before, .grip.dragging::before { background: #888; }
+  .groups { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+  .group-label { font-size: .75rem; color: #777; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .35rem; }
+  .group button { font: inherit; font-size: .85rem; padding: .4rem .7rem; margin: 0 .35rem .35rem 0; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; cursor: pointer; }
+  .group button:hover { background: #eee; }
+  .group button code { font-size: .8rem; }
+  .post button { border-color: #c7d2fe; background: #eef2ff; }
+  .post button:hover { background: #e0e7ff; }
+  .out-head { font-size: .8rem; margin: .25rem 0; color: #555; }
+  .out-head .ok { color: #046c4e; font-weight: 600; }
+  .out-head .err { color: #9b1c1c; font-weight: 600; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; flex-wrap: wrap; }
+  .actions { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; padding: .6rem .75rem; margin-bottom: 1rem; }
+  .actions button { font: inherit; font-size: .9rem; padding: .5rem .9rem; margin: .35rem .4rem 0 0; border-radius: 6px; cursor: pointer; border: 1px solid; }
+  .btn-fire { background: #fde2e2; border-color: #f5b5b5; color: #9b1c1c; }
+  .btn-fire:hover { background: #fbd0d0; }
+  .btn-resolve { background: #def7ec; border-color: #a7e3c6; color: #046c4e; }
+  .btn-resolve:hover { background: #ccf0de; }
+  .actions small { display: block; margin-top: .4rem; color: #888; font-size: .75rem; }
+  pre#out { margin: 0; flex: 1; min-height: 0; overflow: auto; background: #f6f6f6; border-radius: 6px; padding: .6rem; font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-left">
+    <h1>Firing alerts</h1>
+    <div class="bar" id="filters"></div>
+    <div class="longest" id="longest"></div>
+  </div>
+  <div class="actions">
+    <div class="group-label">Change data (POST /webhook)</div>
+    <button class="btn-fire" data-post="sample-firing.json">Fire 4 alerts</button>
+    <button class="btn-resolve" data-post="sample-resolved.json">Resolve DiskFull</button>
+    <small>Sends <code>sample-firing.json</code> or <code>sample-resolved.json</code>, same as the curl commands in the README.</small>
+  </div>
+</div>
+<table>
+  <thead><tr><th>Severity</th><th>Alert</th><th>Affected</th><th>Summary</th><th>Firing since</th><th>Duration</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p class="muted">Refreshes every 5 seconds. Data from <code>/alerts</code> and <code>/summary</code>.</p>
+
+<div class="toolbar" id="toolbar">
+  <div class="grip" id="grip" title="Drag to resize, double-click to toggle"></div>
+  <div class="groups">
+    <div class="group post">
+      <div class="group-label">Test validation (changes nothing)</div>
+      <button data-post="sample-invalid.json"><code>sample-invalid.json</code></button>
+    </div>
+    <div class="group">
+      <div class="group-label">Read endpoints (GET)</div>
+      <button data-get="/alerts"><code>/alerts</code></button>
+      <button data-get="/alerts?severity=critical"><code>/alerts?severity=critical</code></button>
+      <button data-get="/summary"><code>/summary</code></button>
+    </div>
+  </div>
+  <div class="out-head" id="out-head">Click a button to see the raw request and response.</div>
+  <pre id="out"></pre>
+</div>
+
+<script>
+let current = "";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+async function load() {
+  const q = current ? "?severity=" + encodeURIComponent(current) : "";
+  const [alerts, summary] = await Promise.all([
+    fetch("/alerts" + q).then(r => r.json()),
+    fetch("/summary").then(r => r.json()),
+  ]);
+  renderFilters(summary);
+  renderLongest(alerts);
+  renderRows(alerts);
+}
+
+function renderFilters(summary) {
+  const order = ["critical", "warning", "info", "none"];
+  const sevs = Object.keys(summary.firing_by_severity)
+    .sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  const chips = [["", "All", summary.total_firing]]
+    .concat(sevs.map(s => [s, s, summary.firing_by_severity[s]]));
+  document.getElementById("filters").innerHTML = chips.map(([v, label, n]) =>
+    `<button class="chip ${v === current ? "active" : ""}" data-sev="${esc(v)}">${esc(label)} (${n})</button>`
+  ).join("");
+}
+
+// Uses only the alerts shown in the table, so it follows the severity filter.
+function renderLongest(alerts) {
+  let l = null;
+  for (const a of alerts) {
+    if (!l || new Date(a.startsAt) < new Date(l.startsAt)) l = a;
+  }
+  const scope = current ? ` in ${esc(current)}` : "";
+  document.getElementById("longest").innerHTML = l
+    ? `Longest firing${scope}: <b>${esc(l.alertname)}</b> (${esc(l.severity)}) for ${esc(l.duration)}`
+    : "";
+}
+
+function renderAffected(affected) {
+  const keys = Object.keys(affected || {}).sort();
+  if (!keys.length) return `<span class="muted">-</span>`;
+  return keys.map(k => `<span class="lbl">${esc(k)}=<b>${esc(affected[k])}</b></span>`).join("");
+}
+
+function renderRows(alerts) {
+  const tbody = document.getElementById("rows");
+  if (!alerts.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">No firing alerts</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = alerts.map(a => `
+    <tr>
+      <td><span class="sev sev-${esc(["critical","warning","info"].includes(a.severity) ? a.severity : "none")}">${esc(a.severity)}</span></td>
+      <td>${esc(a.alertname)}</td>
+      <td>${renderAffected(a.affected)}</td>
+      <td>${esc(a.annotations && a.annotations.summary)}</td>
+      <td>${esc(new Date(a.startsAt).toLocaleString())}</td>
+      <td>${esc(a.duration)}</td>
+    </tr>`).join("");
+}
+
+document.getElementById("filters").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  current = b.dataset.sev;
+  load();
+});
+
+function showResult(label, res, text) {
+  const cls = res.ok ? "ok" : "err";
+  document.getElementById("out-head").innerHTML =
+    `${esc(label)} &rarr; <span class="${cls}">HTTP ${res.status}</span>`;
+  document.getElementById("out").textContent = text;
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-post], button[data-get]");
+  if (!b) return;
+  try {
+    if (b.dataset.post) {
+      const body = await fetch("/samples/" + b.dataset.post).then(r => r.text());
+      const res = await fetch("/webhook", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+      showResult(`POST /webhook  (${b.dataset.post})`, res, await res.text());
+      load();
+    } else {
+      const res = await fetch(b.dataset.get);
+      showResult(`GET ${b.dataset.get}`, res, await res.text());
+    }
+  } catch (err) {
+    document.getElementById("out-head").textContent = "Request failed: " + err;
+  }
+});
+
+// Resizable bottom panel: drag the grip up or down, double-click to toggle.
+const toolbar = document.getElementById("toolbar");
+const grip = document.getElementById("grip");
+const MIN_H = 140;
+const maxH = () => Math.round(window.innerHeight * 0.9);
+
+function setPanelHeight(h) {
+  h = Math.max(MIN_H, Math.min(maxH(), Math.round(h)));
+  toolbar.style.height = h + "px";
+  document.body.style.paddingBottom = h + 20 + "px";
+  try { localStorage.setItem("panelHeight", h); } catch {}
+}
+
+grip.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  grip.classList.add("dragging");
+  const startY = e.clientY;
+  const startH = toolbar.offsetHeight;
+  const move = ev => setPanelHeight(startH + (startY - ev.clientY));
+  const up = () => {
+    grip.classList.remove("dragging");
+    grip.removeEventListener("pointermove", move);
+    grip.removeEventListener("pointerup", up);
+  };
+  grip.addEventListener("pointermove", move);
+  grip.addEventListener("pointerup", up);
+});
+
+grip.addEventListener("dblclick", () => {
+  setPanelHeight(toolbar.offsetHeight < window.innerHeight * 0.5 ? maxH() : 260);
+});
+
+let saved = 260;
+try { saved = Number(localStorage.getItem("panelHeight")) || 260; } catch {}
+setPanelHeight(saved);
+
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>
