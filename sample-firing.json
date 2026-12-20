@@ -1,0 +1,44 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=~\".*\"}",
+  "status": "firing",
+  "receiver": "oncall",
+  "groupLabels": {},
+  "commonLabels": {},
+  "commonAnnotations": {},
+  "externalURL": "http://alertmanager:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "DiskFull", "severity": "critical", "instance": "db-1:9100", "job": "node", "mountpoint": "/var/lib/postgresql", "env": "prod" },
+      "annotations": { "summary": "Disk almost full on db-1" },
+      "startsAt": "2026-12-18T22:10:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "a1b2c3d4"
+    },
+    {
+      "status": "firing",
+      "labels": { "alertname": "HighCPU", "severity": "warning", "instance": "web-3:8080", "job": "api", "service": "checkout", "env": "prod" },
+      "annotations": { "summary": "CPU above 90% for 10 minutes" },
+      "startsAt": "2026-12-19T06:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "e5f6a7b8"
+    },
+    {
+      "status": "firing",
+      "labels": { "alertname": "CertExpiresSoon", "severity": "info", "instance": "https://api.example.com", "job": "blackbox", "service": "api-gateway", "env": "prod" },
+      "annotations": { "summary": "TLS certificate expires in 14 days" },
+      "startsAt": "2026-12-19T01:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "c9d0e1f2"
+    },
+    {
+      "status": "firing",
+      "labels": { "alertname": "BackupMissing", "instance": "nas-1", "job": "backup", "env": "prod" },
+      "annotations": { "summary": "No backup in the last 24h (no severity label)" },
+      "startsAt": "2026-12-19T03:30:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "f3a4b5c6"
+    }
+  ]
+}

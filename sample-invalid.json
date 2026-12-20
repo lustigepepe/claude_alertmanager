@@ -1,0 +1,19 @@
+{
+  "version": "4",
+  "status": "firing",
+  "receiver": "oncall",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": { "alertname": "MemoryLeak", "severity": "warning", "instance": "app-2" },
+      "startsAt": "2026-12-19T07:00:00Z",
+      "fingerprint": "11112222"
+    },
+    {
+      "status": "fire",
+      "labels": { "severity": "critical" },
+      "startsAt": "yesterday",
+      "fingerprint": "33334444"
+    }
+  ]
+}

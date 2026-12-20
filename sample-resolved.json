@@ -1,0 +1,15 @@
+{
+  "version": "4",
+  "status": "resolved",
+  "receiver": "oncall",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": { "alertname": "DiskFull", "severity": "critical", "instance": "db-1:9100", "job": "node", "mountpoint": "/var/lib/postgresql", "env": "prod" },
+      "annotations": { "summary": "Disk almost full on db-1" },
+      "startsAt": "2026-12-18T22:10:00Z",
+      "endsAt": "2026-12-19T08:00:00Z",
+      "fingerprint": "a1b2c3d4"
+    }
+  ]
+}
